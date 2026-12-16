@@ -61,9 +61,6 @@
       color: #ffffff;
       cursor: pointer;
     }
-    .chrome-btn {
-      background: #1d4ed8;
-    }
     .samsung-btn {
       background: #3730a3;
     }
@@ -126,9 +123,6 @@
     <div id="browserBadge" class="browser-badge">브라우저 확인 중...</div>
 
     <div class="btn-group">
-      <button id="chromeShortcutBtn" class="btn chrome-btn" type="button">
-        크롬(Chrome) 바로가기 만들기
-      </button>
       <button id="samsungShortcutBtn" class="btn samsung-btn" type="button">
         삼성인터넷 바로가기 만들기
       </button>
@@ -141,7 +135,7 @@
 
   <div id="guideModal" class="modal-bg">
     <div class="modal-box">
-      <h3 id="modalTitle">바로가기 추가 안내</h3>
+      <h3 id="modalTitle">삼성인터넷 바로가기 추가 방법</h3>
       <ol id="modalSteps"></ol>
       <button id="closeBtn" class="close-btn" type="button">닫기</button>
     </div>
@@ -149,6 +143,9 @@
 
   <script>
     const TARGET_URL = "http://wma.iptime.org";
+    const CURRENT_PATH = `${window.location.host}${window.location.pathname}${window.location.search}`;
+    const SAMSUNG_INTENT_URL = `intent://${CURRENT_PATH}#Intent;scheme=https;package=com.sec.android.app.sbrowser;end`;
+
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       window.navigator.standalone === true;
@@ -162,7 +159,6 @@
     }
 
     let deferredPrompt = null;
-    const chromeBtn = document.getElementById("chromeShortcutBtn");
     const samsungBtn = document.getElementById("samsungShortcutBtn");
     const browserBadge = document.getElementById("browserBadge");
     const guideModal = document.getElementById("guideModal");
@@ -171,15 +167,17 @@
     const closeBtn = document.getElementById("closeBtn");
 
     const ua = navigator.userAgent || "";
+    const isAndroid = /Android/i.test(ua);
     const isSamsungBrowser = /SamsungBrowser/i.test(ua);
-    const isChromeBrowser = /Chrome|CriOS/i.test(ua) && !/EdgA|SamsungBrowser|OPR/i.test(ua);
 
     if (isSamsungBrowser) {
       browserBadge.textContent = "현재 접속: 삼성인터넷";
-    } else if (isChromeBrowser) {
-      browserBadge.textContent = "현재 접속: 크롬(Chrome)";
     } else {
-      browserBadge.textContent = "현재 접속: 일반/앱 내장 브라우저";
+      browserBadge.textContent = "현재 접속: 삼성인터넷 외 브라우저";
+      if (isAndroid && !sessionStorage.getItem("samsungIntentTried")) {
+        sessionStorage.setItem("samsungIntentTried", "1");
+        window.location.href = SAMSUNG_INTENT_URL;
+      }
     }
 
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -191,31 +189,23 @@
       window.location.replace(TARGET_URL);
     });
 
-    function showGuide(browserType) {
-      if (browserType === "samsung") {
-        modalTitle.textContent = "삼성인터넷 바로가기 추가 방법";
-        modalSteps.innerHTML = `
-          <li>삼성인터넷 브라우저에서 이 페이지를 엽니다.</li>
-          <li>화면 메뉴(<b>≡</b> 또는 <b>⋮</b>)를 누릅니다.</li>
-          <li><b>'현재 페이지 추가' → '홈 화면'</b>을 누른 뒤 생성된 아이콘으로 접속합니다.</li>
-        `;
-      } else {
-        modalTitle.textContent = "크롬(Chrome) 바로가기 추가 방법";
-        modalSteps.innerHTML = `
-          <li>크롬 브라우저에서 이 페이지를 엽니다.</li>
-          <li>우측 상단 메뉴(<b>⋮</b>)를 누릅니다.</li>
-          <li><b>'홈 화면에 추가'</b> 또는 <b>'앱 설치'</b>를 누른 뒤 생성된 아이콘으로 접속합니다.</li>
-        `;
-      }
+    function showSamsungGuide() {
+      modalTitle.textContent = "삼성인터넷 바로가기 추가 방법";
+      modalSteps.innerHTML = `
+        <li>삼성인터넷 브라우저에서 이 페이지를 엽니다.</li>
+        <li>화면 메뉴(<b>≡</b> 또는 <b>⋮</b>)를 누릅니다.</li>
+        <li><b>'현재 페이지 추가' → '홈 화면'</b>을 누른 뒤 생성된 아이콘으로 접속합니다.</li>
+      `;
       guideModal.classList.add("open");
     }
 
-    async function handleBrowserShortcut(browserType) {
-      const matchesCurrentBrowser =
-        (browserType === "chrome" && isChromeBrowser) ||
-        (browserType === "samsung" && isSamsungBrowser);
+    async function handleSamsungShortcut() {
+      if (!isSamsungBrowser && isAndroid) {
+        window.location.href = SAMSUNG_INTENT_URL;
+        return;
+      }
 
-      if (matchesCurrentBrowser && deferredPrompt) {
+      if (isSamsungBrowser && deferredPrompt) {
         const promptEvent = deferredPrompt;
         deferredPrompt = null;
         await promptEvent.prompt();
@@ -225,11 +215,11 @@
         }
         return;
       }
-      showGuide(browserType);
+
+      showSamsungGuide();
     }
 
-    chromeBtn.addEventListener("click", () => handleBrowserShortcut("chrome"));
-    samsungBtn.addEventListener("click", () => handleBrowserShortcut("samsung"));
+    samsungBtn.addEventListener("click", handleSamsungShortcut);
 
     closeBtn.addEventListener("click", () => {
       guideModal.classList.remove("open");
