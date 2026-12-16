@@ -177,13 +177,14 @@
         (browserType === "samsung" && isSamsungBrowser);
 
       if (matchesCurrentBrowser && deferredPrompt) {
-        deferredPrompt.prompt();
-        const result = await deferredPrompt.userChoice;
+        const promptEvent = deferredPrompt;
         deferredPrompt = null;
+        await promptEvent.prompt();
+        const result = await promptEvent.userChoice;
         if (result && result.outcome === "accepted") {
           window.location.replace(TARGET_URL);
-          return;
         }
+        return;
       }
       showGuide(browserType);
     }
