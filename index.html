@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>바로가기 설치</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body style="text-align:center; padding-top:100px; font-family:sans-serif;">
+  <h2>바탕화면 바로가기 추가</h2>
+  <p>아래 버튼을 눌러 홈 화면에 추가하세요.</p>
+  
+  <button id="installBtn" style="padding:15px 30px; font-size:18px; display:none; background:#007bff; color:#fff; border:none; border-radius:8px;">
+    바탕화면에 추가하기
+  </button>
+
+  <br><br>
+  <a href="http://wma.iptime.org" style="color:#666; font-size:14px;">
+    추가하지 않고 바로 이동하기 &gt;
+  </a>
+
+  <script>
+    const TARGET_URL = "http://wma.iptime.org";
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      window.location.replace(TARGET_URL);
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (outcome === 'accepted') {
+          window.location.replace(TARGET_URL);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
