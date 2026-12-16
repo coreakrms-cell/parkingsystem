@@ -1,17 +1,7 @@
-async function handleBrowserShortcut(browserType) {
-  const matchesCurrentBrowser =
-    (browserType === "chrome" && isChromeBrowser) ||
-    (browserType === "samsung" && isSamsungBrowser);
+self.addEventListener("install", () => {
+  self.skipWaiting();
+});
 
-  if (matchesCurrentBrowser && deferredPrompt) {
-    const promptEvent = deferredPrompt;
-    deferredPrompt = null;
-    await promptEvent.prompt();
-    const result = await promptEvent.userChoice;
-    if (result && result.outcome === "accepted") {
-      window.location.replace(TARGET_URL);
-    }
-    return;
-  }
-  showGuide(browserType);
-}
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
