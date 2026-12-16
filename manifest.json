@@ -1,18 +1,19 @@
 {
-  "name": "월드메르디앙 주차",
-  "short_name": "주차관리",
-  "start_url": "./index.html",
+  "name": "주차 시스템",
+  "short_name": "주차시스템",
+  "start_url": "/parkingsystem/",
+  "scope": "/parkingsystem/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#000000",
+  "theme_color": "#111827",
   "icons": [
     {
-      "src": "icon.png",
+      "src": "/parkingsystem/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon.png",
+      "src": "/parkingsystem/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
