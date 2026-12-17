@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주차 시스템 바로가기</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#111827" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 36px 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+      color: #111827;
+      background: #f9fafb;
+    }
+    .wrap {
+      max-width: 420px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 28px 20px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+    h2 { margin: 0 0 8px; font-size: 21px; }
+    p { margin: 0 0 14px; color: #4b5563; font-size: 14px; line-height: 1.5; }
+    .browser-badge {
+      display: inline-block;
+      margin-bottom: 20px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #1e40af;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-group { display: flex; flex-direction: column; gap: 12px; }
+    .btn {
+      width: 100%;
+      padding: 15px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .samsung-btn { background: #3730a3; }
+    .ios-btn { background: #0f172a; }
+    .hidden { display: none !important; }
+    .direct-link {
+      display: inline-block;
+      margin-top: 20px;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 22px 20px;
+      text-align: left;
+      line-height: 1.6;
+    }
+    .modal-box h3 { margin: 0 0 10px; font-size: 18px; }
+    .modal-notice {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .modal-box ol { margin: 0 0 18px; padding-left: 20px; font-size: 14px; color: #374151; }
+    .modal-btn-group { display: flex; flex-direction: column; gap: 8px; }
+    .go-btn {
+      display: block;
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .close-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>주차 시스템 바로가기</h2>
+    <p id="mainDesc">바탕화면에 아이콘을 추가한 뒤, 생긴 아이콘을 눌러 주차 시스템에 접속하세요.</p>
+    <div id="browserBadge" class="browser-badge">브라우저 확인 중...</div>
+
+    <div class="btn-group">
+      <!-- 안드로이드(삼성인터넷)용 버튼 -->
+      <button id="samsungShortcutBtn" class="btn samsung-btn" type="button">
+        삼성인터넷 바로가기 만들기
+      </button>
+
+      <!-- 아이폰(iOS) 전용 버튼 -->
+      <button id="iosShortcutBtn" class="btn ios-btn hidden" type="button">
+        아이폰 바로가기 연결 및 안내
+      </button>
+    </div>
+
+    <div>
+      <a class="direct-link" href="http://wma.iptime.org">바로가기 없이 주차시스템 열기</a>
+    </div>
+  </div>
+
+  <!-- 안내 팝업 -->
+  <div id="guideModal" class="modal-bg">
+    <div class="modal-box">
+      <h3 id="modalTitle">바로가기 추가 방법</h3>
+      <div id="modalNotice" class="modal-notice hidden"></div>
+      <ol id="modalSteps"></ol>
+      <div class="modal-btn-group">
+        <a id="modalDirectBtn" class="go-btn hidden" href="http://wma.iptime.org">주차 시스템 바로 열기</a>
+        <button id="closeBtn" class="close-btn" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TARGET_URL = "http://wma.iptime.org";
+    const CURRENT_PATH = `${window.location.host}${window.location.pathname}${window.location.search}`;
+    const FALLBACK_URL = encodeURIComponent(window.location.href);
+    const SAMSUNG_INTENT_URL = `intent://${CURRENT_PATH}#Intent;scheme=https;package=com.sec.android.app.sbrowser;S.browser_fallback_url=${FALLBACK_URL};end`;
+
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      window.location.replace(TARGET_URL);
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    const mainDesc = document.getElementById("mainDesc");
+    const samsungBtn = document.getElementById("samsungShortcutBtn");
+    const iosBtn = document.getElementById("iosShortcutBtn");
+    const browserBadge = document.getElementById("browserBadge");
+    const guideModal = document.getElementById("guideModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalNotice = document.getElementById("modalNotice");
+    const modalSteps = document.getElementById("modalSteps");
+    const modalDirectBtn = document.getElementById("modalDirectBtn");
+    const closeBtn = document.getElementById("closeBtn");
+
+    const ua = navigator.userAgent || "";
+    const isAndroid = /Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isSamsungBrowser = /SamsungBrowser/i.test(ua);
+
+    if (isIOS) {
+      // 아이폰 접속 시 UI 전환
+      browserBadge.textContent = "현재 접속: 아이폰 (iOS)";
+      mainDesc.textContent = "아이폰은 아래 버튼을 눌러 주차 시스템에 접속한 뒤 홈 화면에 직접 추가해 주세요.";
+      samsungBtn.classList.add("hidden");
+      iosBtn.classList.remove("hidden");
+    } else if (isSamsungBrowser) {
+      browserBadge.textContent = "현재 접속: 삼성인터넷";
+    } else {
+      browserBadge.textContent = "현재 접속: 삼성인터넷 외 브라우저";
+      if (isAndroid && !sessionStorage.getItem("samsungIntentTried")) {
+        sessionStorage.setItem("samsungIntentTried", "1");
+        window.location.href = SAMSUNG_INTENT_URL;
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      window.location.replace(TARGET_URL);
+    });
+
+    // 삼성인터넷 안내 팝업
+    function showSamsungGuide() {
+      modalTitle.textContent = "삼성인터넷 바로가기 추가 방법";
+      modalNotice.classList.add("hidden");
+      modalDirectBtn.classList.add("hidden");
+      modalSteps.innerHTML = `
+        <li>삼성인터넷 브라우저에서 이 페이지를 엽니다.</li>
+        <li>화면 메뉴(<b>≡</b> 또는 <b>⋮</b>)를 누릅니다.</li>
+        <li><b>'현재 페이지 추가' → '홈 화면'</b>을 누른 뒤 생성된 아이콘으로 접속합니다.</li>
+      `;
+      guideModal.classList.add("open");
+    }
+
+    // 아이폰 안내 팝업
+    function showIOSGuide() {
+      modalTitle.textContent = "아이폰 바로가기 안내";
+      modalNotice.textContent = "바로가기 아이콘은 직접 만들어 주세요.";
+      modalNotice.classList.remove("hidden");
+      modalDirectBtn.classList.remove("hidden");
+      modalSteps.innerHTML = `
+        <li>아래 <b>'주차 시스템 바로 열기'</b> 버튼을 눌러 접속합니다.</li>
+        <li>사파리(Safari) 하단 가운데 <b>공유 버튼(□↑)</b>을 누릅니다.</li>
+        <li>메뉴를 올려 <b>'홈 화면에 추가'</b>를 누르면 바탕화면에 아이콘이 생성됩니다.</li>
+      `;
+      guideModal.classList.add("open");
+    }
+
+    async function handleSamsungShortcut() {
+      if (!isSamsungBrowser && isAndroid) {
+        window.location.href = SAMSUNG_INTENT_URL;
+        return;
+      }
+
+      if (isSamsungBrowser && deferredPrompt) {
+        const promptEvent = deferredPrompt;
+        deferredPrompt = null;
+        await promptEvent.prompt();
+        const result = await promptEvent.userChoice;
+        if (result && result.outcome === "accepted") {
+          window.location.replace(TARGET_URL);
+        }
+        return;
+      }
+
+      showSamsungGuide();
+    }
+
+    samsungBtn.addEventListener("click", handleSamsungShortcut);
+    iosBtn.addEventListener("click", showIOSGuide);
+    closeBtn.addEventListener("click", () => {
+      guideModal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
